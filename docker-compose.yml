@@ -1,0 +1,67 @@
+services:
+  cassandra-node-1:
+    image: cassandra:4.1
+    container_name: cassandra-node-1
+    hostname: cassandra-node-1
+    environment:
+      CASSANDRA_CLUSTER_NAME: go-cassandra-cluster
+      CASSANDRA_DC: dc1
+      CASSANDRA_RACK: rack1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_SEEDS: cassandra-node-1
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    ports:
+      - "9042:9042"
+    volumes:
+      - cassandra-node-1-data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh 127.0.0.1 9042 -e 'DESCRIBE KEYSPACES'"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+
+  cassandra-node-2:
+    image: cassandra:4.1
+    container_name: cassandra-node-2
+    hostname: cassandra-node-2
+    depends_on:
+      cassandra-node-1:
+        condition: service_healthy
+    environment:
+      CASSANDRA_CLUSTER_NAME: go-cassandra-cluster
+      CASSANDRA_DC: dc1
+      CASSANDRA_RACK: rack1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_SEEDS: cassandra-node-1
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    ports:
+      - "9043:9042"
+    volumes:
+      - cassandra-node-2-data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh 127.0.0.1 9042 -e 'DESCRIBE KEYSPACES'"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+
+  cassandra-schema-init:
+    image: cassandra:4.1
+    container_name: cassandra-schema-init
+    depends_on:
+      cassandra-node-1:
+        condition: service_healthy
+      cassandra-node-2:
+        condition: service_healthy
+    volumes:
+      - ./cassandra/init/init-schema.sh:/init-schema.sh:ro
+      - ./cassandra/init/schema.cql:/schema.cql:ro
+    entrypoint: ["/bin/bash", "/init-schema.sh"]
+    restart: "no"
+
+volumes:
+  cassandra-node-1-data:
+  cassandra-node-2-data:

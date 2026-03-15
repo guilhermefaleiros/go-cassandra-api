@@ -1,0 +1,10 @@
+app:
+  name: "go-cassandra-api"
+  environment: ${ENVIRONMENT}
+server:
+  port: 8080
+cassandra:
+  hosts:
+    - localhost:9042
+    - localhost:9043
+  keyspace: app
